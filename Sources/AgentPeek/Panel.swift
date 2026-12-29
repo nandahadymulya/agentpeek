@@ -11,9 +11,9 @@ final class UsageModel: ObservableObject {
         if snapshot?.isOlder(than: 5 * 60) ?? true { check() }
     }
 
-    func check(_ services: [Service] = []) {
+    func check(_ services: [Service] = [], tried: [Service] = []) {
         guard !isChecking else { return }
-        let checked = services.isEmpty ? enabled : services
+        let checked = tried + (services.isEmpty ? enabled : services)
         let fetch = Mode.fetch.process(services.map(\.rawValue))
         fetch.terminationHandler = { [weak self] _ in
             Task { @MainActor in self?.didCheck(checked) }
@@ -25,7 +25,7 @@ final class UsageModel: ObservableObject {
         snapshot = Snapshot.load()
         isChecking = false
         let missed = enabled.filter { !checked.contains($0) && snapshot?.quota($0) == nil }
-        if !missed.isEmpty { check(missed) }
+        if !missed.isEmpty { check(missed, tried: checked) }
     }
 
     func set(_ service: Service, on: Bool) {
