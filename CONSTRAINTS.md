@@ -6,7 +6,7 @@ AgentPeek is a native macOS app that shows what is left of your AI plans. The ch
 
 ### Must
 
-`./check.sh` runs all of these checks, except the check for secrets. GitHub Actions uses the same script.
+`./check.sh` runs all of these checks, except the check for secrets. GitHub Actions uses the same script. It builds the app, so it replaces the `AgentPeek.app` in this folder.
 
 - **The shell scripts are clean:** `shellcheck build.sh check.sh install.sh Tests/install-test.sh`, in the CI job `scripts`.
 - **The Swift layout is correct:** `swift format lint --strict --recursive Package.swift Sources Tests`, in the CI job `app`.
