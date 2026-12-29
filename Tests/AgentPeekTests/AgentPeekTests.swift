@@ -126,6 +126,8 @@ final class AgentPeekTests: XCTestCase {
         XCTAssertGreaterThan(try ink([100]), try ink([50]))
         XCTAssertGreaterThan(try ink([50]), try ink([10]))
         XCTAssertGreaterThan(try ink([10]), try ink([]))
+        XCTAssertGreaterThan(try ink([0]), try ink([]) * 2)
+        XCTAssertEqual(try ink([0.4]), try ink([0]), accuracy: 0.01)
     }
 
     func testLeftIsTheRestAndStaysInRange() {

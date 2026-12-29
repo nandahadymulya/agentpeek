@@ -97,7 +97,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
     // The rings of the agent closest to its limit: weekly outside, 5-hour inside.
     static func icon(_ rings: [Double]) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            for (left, radius) in zip(rings.isEmpty ? [0] : rings, [7.7, 4.2]) {
+            for (left, radius) in zip(rings.isEmpty ? [0] : rings.map { $0.rounded() }, [7.7, 4.2]) {
                 func arc(_ fraction: Double, _ color: NSColor) {
                     let path = NSBezierPath()
                     path.appendArc(
