@@ -4,7 +4,7 @@ enum LoadLevel {
     case normal, high, critical
 
     init(left percent: Double) {
-        switch percent {
+        switch percent.rounded() {
         case ...5: self = .critical
         case ...15: self = .high
         default: self = .normal
@@ -94,7 +94,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
         button.setAccessibilityLabel("AI plans: \(label)")
     }
 
-    // The rings of the card with the fullest limit: weekly outside, 5-hour inside.
+    // The rings of the agent closest to its limit: weekly outside, 5-hour inside.
     static func icon(_ rings: [Double]) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             for (left, radius) in zip(rings.isEmpty ? [0] : rings, [7.7, 4.2]) {
@@ -108,9 +108,9 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
                     color.setStroke()
                     path.stroke()
                 }
-                let color = rings.isEmpty ? .labelColor : LoadLevel(left: left).warning ?? .labelColor
-                arc(1, color.withAlphaComponent(0.28))
-                if left > 0 { arc(left / 100, color) }
+                let isUsedUp = left == 0 && !rings.isEmpty
+                arc(1, isUsedUp ? .systemRed.withAlphaComponent(0.7) : .labelColor.withAlphaComponent(0.28))
+                if left > 0 { arc(left / 100, LoadLevel(left: left).warning ?? .labelColor) }
             }
             return true
         }
