@@ -41,10 +41,21 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    private func check() {
+    private func check(retryIn delay: TimeInterval = 60) {
         update()
         guard !Settings().enabled.isEmpty, Snapshot.load()?.isOlder(than: 5 * 60) ?? true else { return }
-        try? Mode.fetch.process().run()
+        let fetch = Mode.fetch.process()
+        fetch.terminationHandler = { [weak self] _ in
+            Task { @MainActor in self?.didCheck(retryIn: delay) }
+        }
+        try? fetch.run()
+    }
+
+    // After a failed check, such as one before Wi-Fi is up, tries again in 1, 2, 4 and 8 minutes. Then the timer takes over.
+    private func didCheck(retryIn delay: TimeInterval) {
+        update()
+        guard delay <= 8 * 60, Snapshot.load()?.isOlder(than: 5 * 60) ?? true else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.check(retryIn: delay * 2) }
     }
 
     // Sees every new snapshot, also one that the panel asked for. Saving replaces the file, so this watches its folder.
@@ -52,11 +63,17 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
         try? FileManager.default.createDirectory(at: Snapshot.folder, withIntermediateDirectories: true)
         let folder = open(Snapshot.folder.path, O_EVTONLY)
         guard folder >= 0 else { return }
-        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: folder, eventMask: .write, queue: .main)
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: folder, eventMask: [.write, .delete, .rename], queue: .main)
         source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.update() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.watcher?.data.isDisjoint(with: [.delete, .rename]) == false { self.watch() }
+                self.update()
+            }
         }
+        source.setCancelHandler { close(folder) }
         source.activate()
+        watcher?.cancel()
         watcher = source
     }
 

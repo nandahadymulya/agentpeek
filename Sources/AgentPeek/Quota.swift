@@ -79,6 +79,11 @@ struct Snapshot: Codable {
         !(0..<seconds).contains(Date.now.timeIntervalSince(checkedAt))
     }
 
+    // Claude's numbers come from a cache, so an old date there means that the check failed.
+    static func gotAnswer(_ results: [Service: Quota?], now: Date = .now) -> Bool {
+        results.values.contains { $0?.observedAt.map { now.timeIntervalSince($0) < 5 * 60 } ?? false }
+    }
+
     func quota(_ service: Service) -> Quota? { quotas.first { $0.service == service } }
 
     func only(_ services: [Service]) -> Snapshot {
@@ -114,11 +119,17 @@ enum Parse {
         guard let root = object(data), let cached = root["cachedUsageUtilization"] as? JSON,
             let usage = cached["utilization"] as? JSON
         else { return nil }
-        let windows = [
+        var windows = [
             ("five_hour", "5-hour"), ("seven_day", "Weekly"), ("seven_day_opus", "Weekly Opus"), ("seven_day_sonnet", "Weekly Sonnet"),
         ].compactMap { key, period -> QuotaWindow? in
             guard let window = usage[key] as? JSON, let used = number(window["utilization"]) else { return nil }
             return QuotaWindow(period: period, usedPercent: used, resetsAt: date(window["resets_at"]))
+        }
+        for limit in usage["limits"] as? [JSON] ?? [] where limit["kind"] as? String == "weekly_scoped" {
+            guard let model = (limit["scope"] as? JSON)?["model"] as? JSON, let name = model["display_name"] as? String,
+                let used = number(limit["percent"]), !windows.contains(where: { $0.period == "Weekly \(name)" })
+            else { continue }
+            windows.append(QuotaWindow(period: "Weekly \(name)", usedPercent: used, resetsAt: date(limit["resets_at"])))
         }
         guard !windows.isEmpty else { return nil }
         let account = root["oauthAccount"] as? JSON
@@ -193,7 +204,7 @@ enum Parse {
         return minutes >= 1440 ? "\(Int(minutes / 1440))-day" : "\(Int(minutes / 60))-hour"
     }
 
-    private static func object(_ data: Data) -> JSON? { (try? JSONSerialization.jsonObject(with: data)) as? JSON }
+    static func object(_ data: Data) -> JSON? { (try? JSONSerialization.jsonObject(with: data)) as? JSON }
 
     private static func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
 

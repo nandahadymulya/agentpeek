@@ -20,7 +20,7 @@ enum Fetch {
             let quota = read(checked[index], last: old?.quota(checked[index]))
             guardResults.withLock { results[checked[index]] = .some(quota) }
         }
-        let checkedAt = services.isEmpty ? .now : old?.checkedAt ?? .distantPast
+        let checkedAt = services.isEmpty && Snapshot.gotAnswer(results) ? .now : old?.checkedAt ?? .distantPast
         try? Snapshot.merge(results, into: old, checkedAt: checkedAt).save()
     }
 
@@ -83,7 +83,7 @@ enum Fetch {
 
     static func reply(in output: Data) -> Data? {
         output.split(separator: UInt8(ascii: "\n")).first {
-            $0.starts(with: Data(#"{"id":2,"#.utf8)) && $0.last == UInt8(ascii: "}")
+            Parse.object(Data($0))?["id"] as? Int == 2
         }.map { Data($0) }
     }
 
@@ -104,8 +104,15 @@ enum Fetch {
         return read(stdout.fileHandleForReading, limit: 30, isDone: isDone)
     }
 
-    private static let home = URL.homeDirectory.path
-    private static let folders = ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "\(home)/.grok/bin"]
+    private static let folders = folders(home: URL.homeDirectory.path)
+
+    static func folders(home: String) -> [String] {
+        let nvm = "\(home)/.nvm/versions/node"
+        let versions = ((try? FileManager.default.contentsOfDirectory(atPath: nvm)) ?? [])
+            .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+        return ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "\(home)/.grok/bin"]
+            + [".bun/bin", ".npm-global/bin", ".volta/bin"].map { "\(home)/\($0)" } + versions.map { "\(nvm)/\($0)/bin" }
+    }
 
     private static func find(_ name: String) -> String? {
         folders.map { "\($0)/\(name)" }.first(where: FileManager.default.isExecutableFile)
@@ -116,8 +123,10 @@ enum Fetch {
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
         process.currentDirectoryURL = Snapshot.folder
+        // Its own folder goes first, so a tool from npm runs with the Node it was installed for.
+        let own = URL(fileURLWithPath: path).deletingLastPathComponent().path
         process.environment = ProcessInfo.processInfo.environment.merging(
-            ["PATH": (folders + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]).joined(separator: ":")]) { $1 }
+            ["PATH": ([own] + folders + ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]).joined(separator: ":")]) { $1 }
         return process
     }
 

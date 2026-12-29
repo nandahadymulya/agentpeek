@@ -28,9 +28,20 @@ main() {
   pkill -x AgentPeek || true
   for _ in 1 2 3 4 5; do pgrep -x AgentPeek >/dev/null || break; sleep 1; done
   [ ! -e "$app" ] || mv "$app" "$tmp/old.app"
-  mv AgentPeek.app "$app"
+  mv AgentPeek.app "$app" || put_back
   open "$app"
   echo "AgentPeek is in $(dirname "$app") and runs in your menu bar."
+}
+
+put_back() {
+  rm -rf "$app" || true
+  [ -e "$tmp/old.app" ] || fail "AgentPeek could not be installed in $(dirname "$app")."
+  if mv "$tmp/old.app" "$app"; then
+    open "$app" || true
+    fail "The update failed. Your old AgentPeek is back."
+  fi
+  trap - EXIT
+  fail "The update failed. Your old AgentPeek is in $tmp/old.app."
 }
 
 installed_app() {

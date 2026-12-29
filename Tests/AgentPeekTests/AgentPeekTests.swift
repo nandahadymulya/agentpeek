@@ -21,6 +21,18 @@ final class AgentPeekTests: XCTestCase {
         XCTAssertEqual(Parse.claudePlan(tier: "default_claude_ai", type: "claude_pro"), "Pro")
     }
 
+    func testClaudeModelLimit() throws {
+        let json = """
+            {"cachedUsageUtilization":{"utilization":{"seven_day":{"utilization":43},"seven_day_opus":null,"limits":[
+              {"kind":"session","percent":34,"scope":null},{"kind":"weekly_all","percent":43,"scope":null},
+              {"kind":"weekly_scoped","percent":96,"resets_at":"2027-01-02T00:00:00+00:00","scope":{"model":{"id":null,"display_name":"Fable"}}}]}}}
+            """
+        let quota = try XCTUnwrap(Parse.claude(Data(json.utf8)))
+        XCTAssertEqual(quota.windows.map(\.label), ["Weekly", "Weekly Fable"])
+        XCTAssertEqual(quota.ringWindows(at: now).map(\.usedPercent), [96])
+        XCTAssertNotNil(quota.windows.last?.resetsAt)
+    }
+
     func testBoostEndsByItself() throws {
         let offer: JSON = ["label": "2x", "from": "2026-12-21T19:00:00Z", "to": "2027-01-04T00:00:00Z"]
         let boost = try XCTUnwrap(Parse.boost(["flag": true, "letter": ["from": "2026-12-21T19:00:00Z"], "offer": offer]))
@@ -40,6 +52,12 @@ final class AgentPeekTests: XCTestCase {
         XCTAssertEqual(quota.windows.map(\.label), ["30-day"])
         XCTAssertEqual(quota.windows.map(\.usedPercent), [4])
         XCTAssertNil(Fetch.reply(in: Data(json.dropLast(5).utf8)))
+    }
+
+    func testCodexErrorIsAReply() throws {
+        let error = #"{"error":{"code":-32600,"message":"codex account authentication required to read rate limits"},"id":2}"#
+        let reply = try XCTUnwrap(Fetch.reply(in: Data(("{\"id\":1,\"result\":{}}\n" + error + "\n").utf8)))
+        XCTAssertNil(Parse.codex(reply, now: now))
     }
 
     func testAgyTurnsRemainingIntoUsedAndSkipsUnknown() throws {
@@ -125,6 +143,24 @@ final class AgentPeekTests: XCTestCase {
         XCTAssertEqual(merged.quota(.grok)?.plan, "Premium")
         XCTAssertEqual(merged.quota(.grok)?.observedAt, now)
         XCTAssertTrue(merged.quotas.allSatisfy(\.failed))
+    }
+
+    func testOnlyAFreshAnswerCounts() {
+        let failed: Quota? = nil
+        let cached = Quota(service: .claude, observedAt: now.addingTimeInterval(-3600))
+        XCTAssertFalse(Snapshot.gotAnswer([.claude: cached, .codex: failed], now: now))
+        XCTAssertTrue(Snapshot.gotAnswer([.claude: cached, .grok: Quota(service: .grok, observedAt: now)], now: now))
+    }
+
+    func testFindsToolsFromNvmNewestFirst() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "agentpeek-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        for version in ["v9.1.0", "v24.2.0"] {
+            try FileManager.default.createDirectory(
+                at: home.appending(path: ".nvm/versions/node/\(version)/bin"), withIntermediateDirectories: true)
+        }
+        let node = "\(home.path)/.nvm/versions/node"
+        XCTAssertEqual(Array(Fetch.folders(home: home.path).suffix(2)), ["\(node)/v24.2.0/bin", "\(node)/v9.1.0/bin"])
     }
 
     func testServiceThatWasNotCheckedStaysAsItWas() {
