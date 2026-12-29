@@ -21,11 +21,11 @@ AgentPeek is a small native macOS app in the style of Control Center.
 
 | Part | What you get |
 |---|---|
-| **Menu Bar** | Two rings for the agent closest to its limit: weekly outside, 5-hour inside |
-| **Panel** | One card per agent: plan, percent used, percent left and reset time |
+| **Menu Bar** | Two rings show what is left for the agent closest to its limit: weekly outside, 5-hour inside |
+| **Panel** | One card per agent: plan, percent left and reset time |
 | **Offers** | A badge such as 2x while Claude Code reports a usage offer |
 | **Settings** | A switch for each agent, and Open at Login. All on by default |
-| **Warning Colors** | Orange at 85%, red at 95% |
+| **Warning Colors** | Orange at 15% left, red at 5% left |
 
 <img src="assets/memory.svg" width="100%" alt="AgentPeek memory use. Menu bar, always: 11 MB. Panel, only while it is open: 20 MB more.">
 

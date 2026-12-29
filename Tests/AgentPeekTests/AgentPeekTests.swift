@@ -112,8 +112,25 @@ final class AgentPeekTests: XCTestCase {
     // A template image takes the menu bar's color, so only a nearly full limit may opt out.
     @MainActor func testIconIsColoredOnlyWhenNearlyFull() {
         XCTAssertTrue(MenuBarApp.icon([]).isTemplate)
-        XCTAssertTrue(MenuBarApp.icon([43, 36]).isTemplate)
-        XCTAssertFalse(MenuBarApp.icon([43, 90]).isTemplate)
+        XCTAssertTrue(MenuBarApp.icon([57, 64]).isTemplate)
+        XCTAssertFalse(MenuBarApp.icon([57, 10]).isTemplate)
+    }
+
+    @MainActor func testIconRingShrinksAsTheLimitIsUsed() throws {
+        func ink(_ rings: [Double]) throws -> Double {
+            let bitmap = try XCTUnwrap(MenuBarApp.icon(rings).tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+            let pixels = (0..<bitmap.pixelsWide).flatMap { x in (0..<bitmap.pixelsHigh).map { bitmap.colorAt(x: x, y: $0) } }
+            return pixels.reduce(0) { $0 + Double($1?.alphaComponent ?? 0) }
+        }
+        XCTAssertGreaterThan(try ink([100]), try ink([50]))
+        XCTAssertGreaterThan(try ink([50]), try ink([0]))
+        XCTAssertEqual(try ink([]), try ink([0]), accuracy: 0.01)
+    }
+
+    func testLeftIsTheRestAndStaysInRange() {
+        func left(_ used: Double) -> Double { QuotaWindow(period: "Weekly", usedPercent: used, resetsAt: nil).leftPercent }
+        XCTAssertEqual([0, 43, 100, 104].map(left), [100, 57, 0, 0])
+        XCTAssertEqual([16, 15, 6, 5, 0].map { LoadLevel(left: $0) }, [.normal, .high, .high, .critical, .critical])
     }
 
     func testAgentsTurnOffOneByOne() throws {

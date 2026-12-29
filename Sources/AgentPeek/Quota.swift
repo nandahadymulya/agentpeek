@@ -23,6 +23,7 @@ struct QuotaWindow: Codable, Equatable {
     var label: String { [group, period].compactMap { $0 }.joined(separator: " ") }
     // Fits beside the ring; the full label is at the bottom of the card.
     var shortLabel: String { period.hasPrefix("Weekly") ? "Weekly" : period }
+    var leftPercent: Double { min(max(100 - usedPercent, 0), 100) }
     var isFiveHour: Bool { period == "5-hour" }
 
     func isCurrent(at now: Date) -> Bool { resetsAt.map { $0 > now } ?? true }

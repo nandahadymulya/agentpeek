@@ -179,7 +179,7 @@ struct QuotaCard: View {
                     }
                     .fixedSize()
                     Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 2) {
-                        ForEach(rings.indices, id: \.self) { legend(rings[$0], color: color(rings[$0].usedPercent, inner: $0 == 1)) }
+                        ForEach(rings.indices, id: \.self) { legend(rings[$0], color: color(rings[$0].leftPercent, inner: $0 == 1)) }
                     }
                     .fixedSize()
                     if let age { small(age).foregroundStyle(.orange) }
@@ -188,12 +188,12 @@ struct QuotaCard: View {
                 .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
-            Text(top?.usedPercent.percentText ?? "–")
+            Text(top?.leftPercent.percentText ?? "–")
                 .font(.system(size: 28, weight: .semibold))
                 .monospacedDigit()
             Text(quota.service.name).font(.system(size: 13, weight: .semibold))
             Group {
-                small(top.map { "\($0.label) · \((100 - $0.usedPercent).percentText) left" } ?? missing)
+                small(top.map { "\($0.label) · \($0.leftPercent.percentText) left" } ?? missing)
                 small(top.map(reset) ?? " ")
             }
             .lineLimit(1)
@@ -204,7 +204,7 @@ struct QuotaCard: View {
         .frame(height: 172)
         .tile()
         .help(
-            (windows.map { "\($0.label): \($0.usedPercent.percentText) used" }
+            (windows.map { "\($0.label): \($0.leftPercent.percentText) left" }
                 + (boost.map { ["\($0.label) usage until \(time($0.to))"] } ?? [])).joined(separator: "\n")
         )
         .accessibilityElement(children: .combine)
@@ -230,14 +230,14 @@ struct QuotaCard: View {
         GridRow {
             Circle().fill(color).frame(width: 6, height: 6)
             small(window.shortLabel, size: 10)
-            small(window.usedPercent.percentText, size: 10).gridColumnAlignment(.trailing)
+            small(window.leftPercent.percentText, size: 10).gridColumnAlignment(.trailing)
         }
     }
 
     private func ring(_ windows: [QuotaWindow]) -> some View {
         ZStack {
-            arc(windows.first?.usedPercent ?? 0, inner: false)
-            if windows.count > 1 { arc(windows[1].usedPercent, inner: true).padding(6) }
+            arc(windows.first?.leftPercent ?? 0, inner: false)
+            if windows.count > 1 { arc(windows[1].leftPercent, inner: true).padding(6) }
             Image(nsImage: Logo.image(quota.service))
                 .resizable()
                 .scaledToFit()
@@ -247,18 +247,18 @@ struct QuotaCard: View {
         .accessibilityHidden(true)
     }
 
-    private func arc(_ used: Double, inner: Bool) -> some View {
+    private func arc(_ left: Double, inner: Bool) -> some View {
         ZStack {
             Circle().stroke(.primary.opacity(0.14), lineWidth: 4)
             Circle()
-                .trim(from: 0, to: min(max(used / 100, 0), 1))
-                .stroke(color(used, inner: inner), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .trim(from: 0, to: left / 100)
+                .stroke(color(left, inner: inner), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
     }
 
-    private func color(_ used: Double, inner: Bool) -> Color {
-        LoadLevel(used).warning.map { Color(nsColor: $0) } ?? (inner ? .mint : .accentColor)
+    private func color(_ left: Double, inner: Bool) -> Color {
+        LoadLevel(left: left).warning.map { Color(nsColor: $0) } ?? (inner ? .mint : .accentColor)
     }
 
     private func small(_ text: String, size: CGFloat = 11) -> Text {
