@@ -18,22 +18,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Lint the shell scripts
-        run: shellcheck build.sh install.sh Tests/install-test.sh
+        run: ./check.sh scripts
   app:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Lint
-        run: swift format lint --strict --recursive Package.swift Sources Tests
-      - name: Test the app
-        run: swift test
-      - name: Test the installer
-        run: Tests/install-test.sh
-      - name: Build, and keep the app under 700 KB
-        run: |
-          ./build.sh
-          size=$(du -sk AgentPeek.app | cut -f1)
-          echo "AgentPeek.app is $size KB"
-          [ "$size" -le 700 ]
+      - name: Lint, test and build the app
+        run: ./check.sh app
