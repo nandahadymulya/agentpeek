@@ -9,6 +9,7 @@
 Claude Code, Codex, Gemini and Grok at a glance: plan, limits and reset times.
 
 [![Release](https://img.shields.io/github/v/release/nandahadymulya/agentpeek?color=0a84ff)](https://github.com/nandahadymulya/agentpeek/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/nandahadymulya/agentpeek/AgentPeek.zip?displayAssetName=false&color=0a84ff)](https://github.com/nandahadymulya/agentpeek/releases)
 [![macOS 26+](https://img.shields.io/badge/macOS-26%2B-0a84ff?logo=apple)](https://github.com/nandahadymulya/agentpeek/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a84ff)](LICENSE)
 
