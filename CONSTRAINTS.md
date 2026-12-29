@@ -11,7 +11,7 @@ AgentPeek is a native macOS app that shows what is left of your AI plans. The ch
 - **The app tests pass:** `swift test`, in the CI job `app`.
 - **The installer tests pass:** `Tests/install-test.sh`, in the CI job `app`.
 - **The app is 700 KB or less on disk:** `./build.sh`, then `du -sk AgentPeek.app`, in the CI job `app`.
-- **The history holds no secret:** gitleaks, in the CI job `scan` and in the `pre-commit` hook.
+- **No commit holds a secret:** gitleaks. The CI job `scan` checks the full history, and the `pre-commit` hook checks the new commit.
 
 GitHub Actions does not run these checks when a pull request changes only Markdown files.
 
@@ -25,7 +25,7 @@ GitHub Actions does not run these checks when a pull request changes only Markdo
 
 ### Should
 
-- **Keep logins private:** the app does not read a login token. It asks the installed tools for their usage.
+- **Keep logins private:** the app does not use or keep a login token. It asks the installed tools for their usage.
 - **Cost the user nothing:** a check does not use a model turn.
 - **Stay off the network:** the app itself makes no network call. Only the installed tools do.
 - **Keep the installer compatible:** `install.sh` works with the latest released zip, because users get it from `main` after each merge.

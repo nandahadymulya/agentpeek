@@ -36,7 +36,7 @@ After two failed attempts at the same problem, it stops and explains what it tri
 
 ## Making a Change
 
-1. Install macOS 26, and Xcode 26 or its command line tools.
+1. Install macOS 26, and Xcode 26 or its command line tools. Install `shellcheck` and `gitleaks`: `brew install shellcheck gitleaks`.
 2. Fork the repository. Branch from the latest `main`, with a name from the list below.
 3. Write a failing test in `Tests` first. For a bug, the test shows the bug.
 4. Make the smallest change that makes the test pass. Then clean up.
@@ -69,6 +69,6 @@ git push origin vX.Y.Z
 ## Local Hooks
 
 - Enable them once: `./build.sh`.
-- `pre-commit`: checks each commit for secrets, also in Markdown files. It needs [gitleaks](https://github.com/gitleaks/gitleaks): `brew install gitleaks`.
+- `pre-commit`: checks each commit for secrets, also in Markdown files. It needs [gitleaks](https://github.com/gitleaks/gitleaks).
 
 <sub>Contributions are released under the [MIT license](LICENSE). Claude, OpenAI, Gemini, Grok and their logos are trademarks of their owners. AgentPeek is not affiliated with any of them. The Claude picture is the one in CorePeek, the OpenAI and Gemini shapes come from [Simple Icons](https://simpleicons.org) (CC0), and the Grok shape from [grok.com](https://grok.com).</sub>
