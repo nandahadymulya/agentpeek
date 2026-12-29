@@ -28,7 +28,7 @@ How it works:
 
 1. Run `git status` and leave changes it did not make alone. Branch from `main`.
 2. Read the code that owns the behavior, its callers and its tests.
-3. Say the cause, the files and the test before it edits. Ask first for `install.sh` and the workflows.
+3. Say the cause, the files and the test before it edits. Ask first for `install.sh`, `check.sh` and the workflows.
 4. Follow the steps below, then read its own diff and remove what the task did not ask for.
 5. Open the pull request and stop. List only the checks that really ran.
 
@@ -41,7 +41,7 @@ After two failed attempts at the same problem, it stops and explains what it tri
 3. Write a failing test in `Tests` first. For a bug, the test shows the bug.
 4. Make the smallest change that makes the test pass. Then clean up.
 5. Build and open the app: `./build.sh`, then `open AgentPeek.app`.
-6. Run `./check.sh`. It runs the checks in [CONSTRAINTS.md](CONSTRAINTS.md). `swift format -i --recursive Package.swift Sources Tests` corrects the layout.
+6. Run `./check.sh`. It runs the checks in [CONSTRAINTS.md](CONSTRAINTS.md), except the check for secrets. `swift format -i --recursive Package.swift Sources Tests` corrects the layout.
 7. Open a pull request into `main`, and fill every section of the template. Add a screenshot if the look changes.
 8. The maintainer squash merges it.
 
