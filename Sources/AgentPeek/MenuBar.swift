@@ -3,10 +3,10 @@ import AppKit
 enum LoadLevel {
     case normal, high, critical
 
-    init(_ percent: Double) {
-        switch percent {
-        case 95...: self = .critical
-        case 85...: self = .high
+    init(left percent: Double) {
+        switch percent.rounded() {
+        case ...5: self = .critical
+        case ...15: self = .high
         default: self = .normal
         }
     }
@@ -80,23 +80,23 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
     private func update() {
         guard let button = item.button else { return }
         let snapshot = Snapshot.load()?.only(Settings().enabled)
-        let rings = snapshot?.fullest()?.ringWindows(at: .now).map(\.usedPercent) ?? []
+        let rings = snapshot?.fullest()?.ringWindows(at: .now).map(\.leftPercent) ?? []
         let rounded = rings.map { Int($0.rounded()) }
         if shown != rounded {
             shown = rounded
             button.image = Self.icon(rings)
         }
         let label = (snapshot?.quotas ?? []).map { quota in
-            "\(quota.service.name) \(quota.currentWindows(at: .now).first?.usedPercent.percentText ?? "–")"
+            let left = quota.currentWindows(at: .now).first?.leftPercent
+            return "\(quota.service.name) \(left.map { "\($0.percentText) left" } ?? "–")"
         }.joined(separator: " · ")
         button.toolTip = label
-        button.setAccessibilityLabel("AI plan usage: \(label)")
+        button.setAccessibilityLabel("AI plans: \(label)")
     }
 
-    // The rings of the card with the fullest limit: weekly outside, 5-hour inside.
     static func icon(_ rings: [Double]) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            for (used, radius) in zip(rings.isEmpty ? [0] : rings, [7.7, 4.2]) {
+            for (left, radius) in zip(rings.isEmpty ? [0] : rings.map { $0.rounded() }, [7.7, 4.2]) {
                 func arc(_ fraction: Double, _ color: NSColor) {
                     let path = NSBezierPath()
                     path.appendArc(
@@ -107,12 +107,13 @@ final class MenuBarApp: NSObject, NSApplicationDelegate {
                     color.setStroke()
                     path.stroke()
                 }
-                arc(1, .labelColor.withAlphaComponent(0.28))
-                if used > 0 { arc(used / 100, LoadLevel(used).warning ?? .labelColor) }
+                let isUsedUp = left == 0 && !rings.isEmpty
+                arc(1, isUsedUp ? .systemRed.withAlphaComponent(0.7) : .labelColor.withAlphaComponent(0.28))
+                if left > 0 { arc(left / 100, LoadLevel(left: left).warning ?? .labelColor) }
             }
             return true
         }
-        image.isTemplate = rings.allSatisfy { LoadLevel($0) == .normal }
+        image.isTemplate = rings.allSatisfy { LoadLevel(left: $0) == .normal }
         return image
     }
 

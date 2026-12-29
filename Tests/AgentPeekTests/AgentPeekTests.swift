@@ -109,11 +109,32 @@ final class AgentPeekTests: XCTestCase {
         XCTAssertFalse(window("25-hour", 4).isFiveHour)
     }
 
-    // A template image takes the menu bar's color, so only a nearly full limit may opt out.
-    @MainActor func testIconIsColoredOnlyWhenNearlyFull() {
+    // A template image takes the menu bar's color, so only a nearly used up limit may opt out.
+    @MainActor func testIconIsColoredOnlyWhenNearlyUsedUp() {
         XCTAssertTrue(MenuBarApp.icon([]).isTemplate)
-        XCTAssertTrue(MenuBarApp.icon([43, 36]).isTemplate)
-        XCTAssertFalse(MenuBarApp.icon([43, 90]).isTemplate)
+        XCTAssertTrue(MenuBarApp.icon([57, 64]).isTemplate)
+        XCTAssertFalse(MenuBarApp.icon([57, 10]).isTemplate)
+        XCTAssertFalse(MenuBarApp.icon([0]).isTemplate)
+    }
+
+    @MainActor func testIconRingShrinksAsTheLimitIsUsed() throws {
+        func ink(_ rings: [Double]) throws -> Double {
+            let bitmap = try XCTUnwrap(MenuBarApp.icon(rings).tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+            let pixels = (0..<bitmap.pixelsWide).flatMap { x in (0..<bitmap.pixelsHigh).map { bitmap.colorAt(x: x, y: $0) } }
+            return pixels.reduce(0) { $0 + Double($1?.alphaComponent ?? 0) }
+        }
+        XCTAssertGreaterThan(try ink([100]), try ink([50]))
+        XCTAssertGreaterThan(try ink([50]), try ink([10]))
+        XCTAssertGreaterThan(try ink([10]), try ink([]))
+        XCTAssertGreaterThan(try ink([0]), try ink([]) * 2)
+        XCTAssertEqual(try ink([0.4]), try ink([0]), accuracy: 0.01)
+    }
+
+    func testLeftIsTheRestAndStaysInRange() {
+        func left(_ used: Double) -> Double { QuotaWindow(period: "Weekly", usedPercent: used, resetsAt: nil).leftPercent }
+        XCTAssertEqual([0, 43, 100, 104].map(left), [100, 57, 0, 0])
+        XCTAssertEqual([16, 15, 6, 5, 0].map { LoadLevel(left: $0) }, [.normal, .high, .high, .critical, .critical])
+        XCTAssertEqual([15.6, 15.4, 5.6, 5.4].map { LoadLevel(left: $0) }, [.normal, .high, .high, .critical])
     }
 
     func testAgentsTurnOffOneByOne() throws {
