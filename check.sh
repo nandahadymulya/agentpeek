@@ -1,6 +1,5 @@
 #!/bin/sh
-# Usage: ./check.sh [scripts|app]
-set -eu
+set -eux
 cd "$(dirname "$0")"
 
 check_scripts() {
