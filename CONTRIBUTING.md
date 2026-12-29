@@ -41,8 +41,8 @@ After two failed attempts at the same problem, it stops and explains what it tri
 3. Write a failing test in `Tests` first. For a bug, the test shows the bug.
 4. Make the smallest change that makes the test pass. Then clean up.
 5. Build and open the app: `./build.sh`, then `open AgentPeek.app`.
-6. Run every check in [CONSTRAINTS.md](CONSTRAINTS.md). `swift format -i --recursive Package.swift Sources Tests` corrects the layout.
-7. Open a pull request into `main`. Say what changes and why. Add a screenshot if the look changes.
+6. Run `./check.sh`. It runs the checks in [CONSTRAINTS.md](CONSTRAINTS.md). `swift format -i --recursive Package.swift Sources Tests` corrects the layout.
+7. Open a pull request into `main`, and fill every section of the template. Add a screenshot if the look changes.
 8. The maintainer squash merges it.
 
 - One topic per pull request.
