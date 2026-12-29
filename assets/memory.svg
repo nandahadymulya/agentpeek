@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 160" role="img" aria-label="AgentPeek memory use. Menu bar, always: 11 MB. Panel, only while it is open: 20 MB more.">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 14px }
+    .t { font-size: 19px; font-weight: 600; fill: #fff }
+    .n { fill: #b4b8c2 }
+    .v { font-weight: 600; fill: #fff }
+  </style>
+  <rect width="620" height="160" rx="20" fill="#1c1d22"/>
+  <text x="24" y="44" class="t">Memory use</text>
+  <text x="24" y="90" class="n">Menu bar, always</text>
+  <path d="M246 76h117a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-117z" fill="#0a84ff"/>
+  <text x="377" y="90" class="v">11 MB</text>
+  <text x="24" y="122" class="n">Panel, only while it is open</text>
+  <path d="M246 108h216a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-216z" fill="#8e8e93"/>
+  <text x="476" y="122" class="v">20 MB</text>
+</svg>

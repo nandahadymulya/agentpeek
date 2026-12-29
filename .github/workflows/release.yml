@@ -1,0 +1,32 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse a commit that is not on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .ahead_by)
+          [ "$ahead" = 0 ] || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+      - name: Test
+        run: |
+          swift test
+          Tests/install-test.sh
+      - name: Build
+        run: |
+          ./build.sh "${GITHUB_REF_NAME#v}"
+          ditto -ck --keepParent AgentPeek.app AgentPeek.zip
+          shasum -a 256 AgentPeek.zip > AgentPeek.zip.sha256
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" AgentPeek.zip AgentPeek.zip.sha256 -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes
